@@ -1,0 +1,57 @@
+name: careertwin
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-careertwin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-careertwin}
+      POSTGRES_DB: ${POSTGRES_DB:-careertwin}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      CARREERTWIN_ENVIRONMENT: ${CARREERTWIN_ENVIRONMENT:-development}
+      CARREERTWIN_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-careertwin}:${POSTGRES_PASSWORD:-careertwin}@postgres:5432/${POSTGRES_DB:-careertwin}
+      # Native Ollama on Windows host. Always host.docker.internal for the api
+      # container — do not substitute localhost from a host-oriented .env.
+      CARREERTWIN_OLLAMA_BASE_URL: http://host.docker.internal:11434
+      CARREERTWIN_OLLAMA_MODEL: ${CARREERTWIN_OLLAMA_MODEL:-qwen3.5:9b}
+      CARREERTWIN_OLLAMA_FALLBACK_MODELS: ${CARREERTWIN_OLLAMA_FALLBACK_MODELS:-llama3.1:8b,gemma4:e4b,qwen3.5:9b}
+      # CPU-only Ollama generates a 7B model at roughly 4 tokens/second, so the
+      # default 240s provider timeout is too aggressive here. On a GPU host this
+      # can be lowered again.
+      CARREERTWIN_OLLAMA_TIMEOUT_SECONDS: ${CARREERTWIN_OLLAMA_TIMEOUT_SECONDS:-900}
+      CARREERTWIN_ADAPTION_API_KEY: ${CARREERTWIN_ADAPTION_API_KEY:-}
+      CARREERTWIN_ADAPTION_MODEL: ${CARREERTWIN_ADAPTION_MODEL:-qwen3.5-397b}
+      CARREERTWIN_CLOUD_CONSENT_DEFAULT: ${CARREERTWIN_CLOUD_CONSENT_DEFAULT:-false}
+      CARREERTWIN_JWT_SECRET_KEY: ${CARREERTWIN_JWT_SECRET_KEY:-dev-only-secret-change-me-before-deploying}
+      CARREERTWIN_CORS_ORIGINS: ${CARREERTWIN_CORS_ORIGINS:-*}
+      CARREERTWIN_GITHUB_TOKEN: ${CARREERTWIN_GITHUB_TOKEN:-}
+      CARREERTWIN_DATA_DIR: /app/data
+      CARREERTWIN_CHECKPOINT_PATH: /app/data/checkpoints.db
+    volumes:
+      - careertwin-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  careertwin-data:
