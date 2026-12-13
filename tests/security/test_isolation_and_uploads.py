@@ -77,12 +77,35 @@ async def test_cross_user_session_access_is_denied(api: httpx.AsyncClient) -> No
     assert upload.status_code == 201, upload.text
     session_id = upload.json()["session_id"]
 
+    hijack_session = await api.post(
+        "/api/v1/generate_twin",
+        headers=other,
+        json={"session_id": session_id, "target_role": "Senior Backend Engineer", "include_trends": False},
+    )
+    assert hijack_session.status_code == 403
+    assert hijack_session.json()["error"]["code"] == "forbidden"
+
     twin = await api.post(
         "/api/v1/generate_twin",
         headers=owner,
         json={"session_id": session_id, "target_role": "Senior Backend Engineer", "include_trends": False},
     )
     assert twin.status_code == 201, twin.text
+
+    unauthenticated_state = await api.get(f"/sessions/{session_id}")
+    assert unauthenticated_state.status_code == 401
+
+    other_state = await api.get(f"/sessions/{session_id}", headers=other)
+    assert other_state.status_code == 403
+
+    owner_state = await api.get(f"/sessions/{session_id}", headers=owner)
+    assert owner_state.status_code == 200
+
+    other_transcript = await api.get(
+        f"/sessions/{session_id}/interviews/not-owned",
+        headers=other,
+    )
+    assert other_transcript.status_code == 403
 
     # Another authenticated user cannot read the owner's twin.
     read = await api.get(f"/api/v1/career_twin?session_id={session_id}", headers=other)
@@ -101,6 +124,26 @@ async def test_cross_user_session_access_is_denied(api: httpx.AsyncClient) -> No
     )
     assert interview.status_code == 201, interview.text
     interview_id = interview.json()["interview_id"]
+
+    answer = await api.post(
+        "/api/v1/evaluate_answer",
+        headers=owner,
+        json={"interview_id": interview_id, "answer": "I made a measurable change.", "end_interview": True},
+    )
+    assert answer.status_code == 200, answer.text
+
+    owner_transcript = await api.get(
+        f"/sessions/{session_id}/interviews/{interview_id}",
+        headers=owner,
+    )
+    assert owner_transcript.status_code == 200, owner_transcript.text
+    assert owner_transcript.json()["turns"][0]["answer"]
+
+    foreign_transcript = await api.get(
+        f"/sessions/{session_id}/interviews/{interview_id}",
+        headers=other,
+    )
+    assert foreign_transcript.status_code == 403
 
     hijack = await api.post(
         "/api/v1/evaluate_answer",

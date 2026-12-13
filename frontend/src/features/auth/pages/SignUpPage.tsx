@@ -121,10 +121,11 @@ export function SignUpPage() {
             />
 
             <div className="space-y-gutter-xs">
-              <label className="block text-label-md text-light-on-surface">Password</label>
+              <label htmlFor="signup-password" className="block text-label-md text-light-on-surface">Password</label>
               <div className="relative">
                 <input
                   {...register('password')}
+                  id="signup-password"
                   type="password"
                   placeholder="••••••••"
                   autoComplete="new-password"

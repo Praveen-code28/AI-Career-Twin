@@ -15,6 +15,7 @@ import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
 import { Card, CardContent } from '../../../components/common/Card';
 import { ProgressBar } from '../../../components/common/Progress';
+import { api } from '../../../services/api/client';
 
 const careerGoalsSchema = z.object({
   target_role: z.string().min(2, 'Please enter your target role'),
@@ -105,35 +106,29 @@ export function CareerGoalsPage() {
   const onSubmit = async (data: CareerGoalsFormData) => {
     setIsLoading(true);
     try {
-      // Update user profile with career goals
-      await fetch('/api/v1/profile', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('careertwin_access_token')}`,
+      await api.profile.update({
+        target_role: data.target_role,
+        years_experience: data.years_experience,
+        preferences: {
+          target_industry: data.target_industry,
+          experience_level: data.experience_level,
+          career_interests: data.career_interests,
+          preferred_work_type: data.preferred_work_type,
+          location_preference: data.location_preference,
+          remote_preference: data.remote_preference,
+          salary_expectation_min: data.salary_expectation_min,
+          salary_expectation_max: data.salary_expectation_max,
         },
-        body: JSON.stringify({
-          target_role: data.target_role,
-          years_experience: data.years_experience,
-          preferences: {
-            target_industry: data.target_industry,
-            experience_level: data.experience_level,
-            career_interests: data.career_interests,
-            preferred_work_type: data.preferred_work_type,
-            location_preference: data.location_preference,
-            remote_preference: data.remote_preference,
-            salary_expectation_min: data.salary_expectation_min,
-            salary_expectation_max: data.salary_expectation_max,
-          },
-        }),
       });
 
       await refreshUser();
       toastSuccess('Career goals saved!', 'Let\'s continue building your profile.');
       navigate('/onboarding/professional-profile');
     } catch (error: unknown) {
-      const err = error as { message?: string };
-      toastError('Failed to save', err.message || 'Please try again.');
+      const message = typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
+        ? error.message
+        : 'Please try again.';
+      toastError('Failed to save', message);
     } finally {
       setIsLoading(false);
     }

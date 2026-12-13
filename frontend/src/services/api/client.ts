@@ -185,7 +185,6 @@ apiClient.interceptors.response.use(
 
       isRefreshing = false;
       processQueue(error, null);
-      return Promise.reject(error);
     }
 
     // Handle 403 Forbidden

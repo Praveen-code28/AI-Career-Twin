@@ -18,6 +18,11 @@ data
 .env
 .env.*
 !.env.example
+frontend
+stitch_careertwin_ai_product_design_system
+resume.txt
+answer_hr.json
+test_evaluator.py
 tests
 docs
 openspec

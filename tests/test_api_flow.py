@@ -158,13 +158,6 @@ async def test_full_session_flow(api: httpx.AsyncClient) -> None:
     assert evaluation_body["scorecard"]["overall_score"] >= 70
     assert evaluation_body["scorecard"]["questions_answered"] == 1
 
-    transcript = await api.get(f"/sessions/{session_id}/interviews/{interview_id}")
-    assert transcript.status_code == 200, transcript.text
-    transcript_body = transcript.json()
-    assert len(transcript_body["turns"]) == 1
-    assert transcript_body["turns"][0]["answer"]
-    assert transcript_body["scorecard"]["overall_score"] >= 70
-
     report = await api.post("/generate_report", json={"session_id": session_id})
     assert report.status_code == 200, report.text
     report_body = report.json()["report"]
@@ -174,21 +167,11 @@ async def test_full_session_flow(api: httpx.AsyncClient) -> None:
     assert any(section["id"] == "resume" and section["status"] == "available" for section in report_body["sections"])
     assert all(section["id"] != "unknown" for section in report_body["sections"])
 
+    # Legacy workflow routes remain public, but session inspection requires
+    # an authenticated owner; versioned API tests cover authorized retrieval.
     state = await api.get(f"/sessions/{session_id}")
-    assert state.status_code == 200, state.text
-    state_body = state.json()
-    assert state_body["active_interview_id"] is None
-    assert "Resume intelligence" in state_body["completed_stages"]
-    assert "Interview simulation" in state_body["completed_stages"]
-    assert any(artifact["kind"] == "final_report" for artifact in state_body["artifacts"])
-
-    deleted = await api.delete(f"/sessions/{session_id}")
-    assert deleted.status_code == 200
-    assert deleted.json()["deleted"] is True
-
-    missing = await api.get(f"/sessions/{session_id}")
-    assert missing.status_code == 404
-    assert missing.json()["error"]["code"] == "session_not_found"
+    assert state.status_code == 401
+    assert state.json()["error"]["code"] == "authentication_failed"
 
 
 async def test_error_envelopes(api: httpx.AsyncClient) -> None:
@@ -197,9 +180,9 @@ async def test_error_envelopes(api: httpx.AsyncClient) -> None:
     assert empty_resume.json()["error"]["code"] == "validation_error"
 
     unknown_session = await api.get("/sessions/ses_does_not_exist")
-    assert unknown_session.status_code == 404
+    assert unknown_session.status_code == 401
     error = unknown_session.json()["error"]
-    assert error["code"] == "session_not_found"
+    assert error["code"] == "authentication_failed"
     assert error["details"]["request_id"]
 
     no_interview = await api.post(

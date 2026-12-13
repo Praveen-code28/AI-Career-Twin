@@ -9,8 +9,9 @@ take over only when the model's JSON is unusable — not when the provider is do
 from __future__ import annotations
 
 import re
+from typing import Any
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.agents.base import BaseAgent
 from app.agents.prompting import prompt_list
@@ -67,6 +68,22 @@ class _EvaluationDraft(ResponseModel):
     coaching_tip: str = ""
     should_follow_up: bool = Field(default=False, description="True when a probe would materially improve evidence.")
     follow_up_reason: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _nest_flat_scores(cls, value: object) -> object:
+        if not isinstance(value, dict) or "scores" in value:
+            return value
+
+        score_fields = {name: value[name] for name in _RUBRIC_WEIGHTS if name in value}
+        if not score_fields:
+            return value
+
+        normalized = dict(value)
+        normalized["scores"] = score_fields
+        for name in score_fields:
+            normalized.pop(name, None)
+        return normalized
 
 
 class EvaluatorAgent(BaseAgent):
@@ -272,39 +289,13 @@ def _heuristic_draft(question: InterviewQuestion, answer: str) -> _EvaluationDra
     )
 
 
-def _normalize_evaluation_draft(draft: _EvaluationDraft) -> _EvaluationDraft:
+def _normalize_evaluation_draft(draft: _EvaluationDraft | dict[str, Any]) -> _EvaluationDraft:
     """Normalize evaluation draft to handle both nested and flat model outputs.
 
     Some models return scores at the top level instead of nested under 'scores'.
     This function normalizes both formats to the expected _EvaluationDraft structure.
     """
-    # Check if scores are at the top level (flat format)
-    if hasattr(draft, 'relevance') and not hasattr(draft, 'scores'):
-        # Convert flat format to nested format
-        scores = EvaluationScores(
-            relevance=getattr(draft, 'relevance', 5.0),
-            depth=getattr(draft, 'depth', 5.0),
-            structure=getattr(draft, 'structure', 5.0),
-            evidence=getattr(draft, 'evidence', 5.0),
-            communication=getattr(draft, 'communication', 5.0),
-            role_fit=getattr(draft, 'role_fit', 5.0),
-        )
-        # Create a new draft with normalized structure
-        normalized = _EvaluationDraft(
-            scores=scores,
-            strengths=getattr(draft, 'strengths', []),
-            improvements=getattr(draft, 'improvements', []),
-            red_flags=getattr(draft, 'red_flags', []),
-            missing_signals=getattr(draft, 'missing_signals', []),
-            ideal_outline=getattr(draft, 'ideal_outline', []),
-            coaching_tip=getattr(draft, 'coaching_tip', ''),
-            should_follow_up=getattr(draft, 'should_follow_up', False),
-            follow_up_reason=getattr(draft, 'follow_up_reason', None),
-        )
-        return normalized
-
-    # Already in correct format
-    return draft
+    return draft if isinstance(draft, _EvaluationDraft) else _EvaluationDraft.model_validate(draft)
 
 
 __all__ = ["EvaluatorAgent", "_EvaluationDraft"]

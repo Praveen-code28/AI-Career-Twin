@@ -66,7 +66,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const initAuth = async () => {
       if (isAuthenticated()) {
         try {
-          await refetchUser();
+          const result = await refetchUser();
+          if (result.data) {
+            setUser(result.data);
+          } else {
+            clearAccessToken();
+            setUser(null);
+          }
         } catch {
           // Token might be invalid, clear it
           clearAccessToken();

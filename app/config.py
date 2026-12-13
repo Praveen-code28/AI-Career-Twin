@@ -8,11 +8,14 @@ single instance is shared across the process.
 from __future__ import annotations
 
 import functools
+import json
 from enum import StrEnum
 from pathlib import Path
+from typing import Annotated
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Environment(StrEnum):
@@ -21,6 +24,12 @@ class Environment(StrEnum):
     DEVELOPMENT = "development"
     TESTING = "testing"
     PRODUCTION = "production"
+
+
+_INSECURE_JWT_SECRETS = {
+    "change-me-in-production",
+    "dev-only-secret-change-me-before-deploying",
+}
 
 
 class Settings(BaseSettings):
@@ -48,7 +57,9 @@ class Settings(BaseSettings):
     # -- Model provider -----------------------------------------------------
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3.5:9b"
-    ollama_fallback_models: list[str] = Field(default_factory=lambda: ["llama3.1:8b", "gemma4:e4b", "qwen3.5:9b"])
+    ollama_fallback_models: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["llama3.1:8b", "gemma4:e4b", "qwen3.5:9b"]
+    )
     ollama_timeout_seconds: float = Field(default=240.0, gt=0)
     ollama_num_ctx: int = Field(default=16_384, ge=2048)
     ollama_num_predict: int = Field(default=4096, ge=256)
@@ -120,7 +131,10 @@ class Settings(BaseSettings):
             if not text:
                 return []
             if text.startswith("["):
-                return value
+                try:
+                    return json.loads(text)
+                except json.JSONDecodeError as exc:
+                    raise ValueError("ollama_fallback_models must be a JSON list or comma-separated string") from exc
             return [item.strip() for item in text.split(",") if item.strip()]
         return value
 
@@ -142,7 +156,22 @@ class Settings(BaseSettings):
             self.checkpoint_path = self.data_dir / self.checkpoint_path.name
         if not self.database_url:
             self.database_url = f"sqlite+aiosqlite:///{self.database_path.as_posix()}"
+        if self.is_production:
+            if self.jwt_secret_key.strip() in _INSECURE_JWT_SECRETS or len(self.jwt_secret_key.strip()) < 32:
+                raise ValueError("production requires a unique JWT secret of at least 32 characters")
+            if (
+                self.database_url
+                and self.database_url.startswith("postgresql")
+                and urlsplit(self.database_url).password == "careertwin"
+            ):
+                raise ValueError("production cannot use the development PostgreSQL password")
         return self
+
+    @field_validator("adaption_enabled", mode="before")
+    @classmethod
+    def _parse_optional_adaption_enabled(cls, value: object) -> object:
+        """Treat a blank optional .env value as unset."""
+        return None if isinstance(value, str) and not value.strip() else value
 
     @property
     def is_production(self) -> bool:

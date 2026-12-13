@@ -9,13 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-import sqlalchemy as sa
-
-from alembic import op
-
-
-revision: str = 'bbc0e288c34a'
-down_revision: str | None = '638d111d61d1'
+revision: str = "bbc0e288c34a"
+down_revision: str | None = "638d111d61d1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

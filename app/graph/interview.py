@@ -172,7 +172,6 @@ def build_interview_graph(ctx: WorkflowContext, *, checkpointer: Any = None) -> 
             "current_round": round_type.value,
             "next_question": dump(question),
             "forced_question": None,
-            "evaluation": None,
             "scorecard": None,
             "next_step": "asked",
             "complete": False,

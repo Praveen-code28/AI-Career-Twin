@@ -40,13 +40,20 @@ credential.
 
 ## 2. Authorization
 
-- Every personal-data endpoint requires `Authorization: Bearer <token>`.
+- Every versioned user-data endpoint requires `Authorization: Bearer <token>`.
+  Registration, login and system health/provider endpoints are public.
 - `career_sessions` is the ownership boundary (unique `(user_id, session_id)`).
 - Reads and deletes resolve the record for the authenticated user only:
   - an artefact that exists but belongs to another user returns `404`;
   - a session that exists but belongs to another user returns `403` on delete;
   - answering another user's interview returns `403`.
-- The end-to-end suite includes an explicit cross-user isolation test.
+- Caller-supplied versioned session IDs must already belong to the authenticated
+  user; new session IDs are full UUIDs.
+- Legacy session inspection, deletion and transcript routes also require
+  authentication and enforce ownership.
+- Other legacy workflow routes remain unauthenticated for compatibility and
+  must not be exposed to untrusted clients. Prefer `/api/v1`.
+- Regression tests cover cross-user session access and legacy-session auth.
 
 There is no admin or superuser role in the current surface.
 
@@ -155,9 +162,12 @@ no longer be loaded.
 
 Operators must:
 
-- replace `CARREERTWIN_JWT_SECRET_KEY` before exposing the service;
+- configure a unique `CARREERTWIN_JWT_SECRET_KEY` of at least 32 characters in
+  production; startup rejects known development defaults and short keys;
 - inject `CARREERTWIN_ADAPTION_API_KEY` from a secret store;
-- use a strong `POSTGRES_PASSWORD` and keep port 5432 private in production;
+- use a strong `POSTGRES_PASSWORD` and keep port 5432 private in production.
+  Compose binds its host port to loopback; production network access should be
+  explicitly restricted;
 - terminate TLS in front of the API; the app itself speaks HTTP.
 
 ---
@@ -216,8 +226,9 @@ Operators must:
 - A local 7B model can be manipulated into poor or biased narrative output.
   Deterministic scores constrain the factual parts, not the prose.
 - Redaction does not remove names or postal addresses from free text.
-- The legacy unversioned routers are not JWT-protected. Do not expose them to
-  untrusted clients; prefer `/api/v1`.
+- Legacy unversioned workflow routes other than session inspection/deletion
+  remain unauthenticated. Do not expose them to untrusted clients; prefer
+  `/api/v1`.
 - Cloud inference has not been verified against the live Adaption service in
   this workspace.
 - Multi-tenant operators should add rate limiting and audit logging at the

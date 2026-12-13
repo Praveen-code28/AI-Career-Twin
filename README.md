@@ -1,6 +1,6 @@
 # CareerTwin AI
 
-A backend-only, multi-agent career simulation platform. A user uploads a resume,
+A React/TypeScript web app and FastAPI backend for multi-agent career simulation. A user uploads a resume,
 builds a "career twin" against a target role, audits a GitHub portfolio, runs an
 adaptive mock interview loop, and receives an evidence-based readiness report
 with a time-boxed learning roadmap.
@@ -120,6 +120,7 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 ### Requirements
 
 - Python 3.11+ (3.12 recommended)
+- Node.js 20+ and npm for the React frontend
 - Ollama at `http://localhost:11434` with a local model
 - PostgreSQL 14+ for production; SQLite is the zero-service default
 - Docker + Docker Compose for the container path
@@ -189,6 +190,18 @@ Open `http://localhost:8000/docs` for the OpenAPI UI, `http://localhost:8000/api
 for the versioned health surface, and `http://localhost:8000/health` for the
 legacy diagnostics view.
 
+Run the frontend in a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite serves the app at `http://localhost:3000` and proxies `/api` requests to
+the backend at `http://localhost:8000` by default. Override the proxy target
+with `VITE_API_PROXY_TARGET` when the backend runs elsewhere.
+
 ### Database migrations
 
 PostgreSQL schema changes are owned by Alembic. SQLite development/test
@@ -209,8 +222,8 @@ alembic downgrade -1
 
 ## Authentication
 
-Every `/api/v1` endpoint except `health`, `ready` and `providers` requires a
-bearer access token.
+Registration, login and the health/readiness/provider endpoints are public.
+Other `/api/v1` user and data endpoints require a bearer access token.
 
 ```bash
 # register (returns an access token)
@@ -355,9 +368,12 @@ memory) is documented in [docs/database-design.md](docs/database-design.md).
 ## Testing
 
 ```bash
-pytest
-ruff check app tests
-ruff format --check app tests
+.venv\Scripts\python.exe -m pytest
+.venv\Scripts\ruff.exe check app tests migrations
+.venv\Scripts\ruff.exe format --check app tests migrations
+npm --prefix frontend run build
+npm --prefix frontend run lint
+npm --prefix frontend run test:e2e
 ```
 
 The suite injects a deterministic fake model and an `httpx.MockTransport` for
@@ -365,6 +381,10 @@ GitHub, so no live Ollama server or network access is required. The end-to-end
 test exercises resume → ATS → career twin → future skills → company → portfolio
 → interview → evaluation → roadmap → report → session deletion, including
 cross-user isolation and prompt-injection handling.
+
+The Playwright suite starts its own API and Vite servers, uses a disposable
+SQLite database, and removes reliance on local `.env` API URLs. Install the
+browser once with `npx --prefix frontend playwright install chromium`.
 
 ### Run the suite against PostgreSQL
 
@@ -394,18 +414,20 @@ docker compose up --build -d
 The compose stack starts:
 
 - `postgres` — PostgreSQL 16 with a healthcheck and a named volume.
-- `ollama` — local model server with a named volume.
 - `api` — the FastAPI container. Its entrypoint applies Alembic migrations when
-  the database is Postgres, then starts Uvicorn.
+  the database is Postgres, then starts Uvicorn. It connects to Ollama running
+  natively on the host through `host.docker.internal:11434`.
 
-The API binds to `http://localhost:8000`. Pull the model once:
+The API binds to `http://localhost:8000`. Install and start Ollama on the host,
+then pull one of the configured models once:
 
 ```bash
-docker compose exec ollama ollama pull qwen2.5:7b
+ollama pull qwen3.5:9b
 ```
 
 Set `CARREERTWIN_JWT_SECRET_KEY` in the environment (or a `.env` file next to
-`docker-compose.yml`) before exposing the stack.
+`docker-compose.yml`) before deployment. PostgreSQL is bound to loopback by
+default; do not expose it directly to untrusted networks.
 
 Useful overrides:
 
@@ -414,7 +436,6 @@ Useful overrides:
 | `POSTGRES_PASSWORD` | `careertwin` | Postgres password |
 | `POSTGRES_PORT` | `5432` | Host port for Postgres |
 | `API_PORT` | `8000` | Host port for the API |
-| `OLLAMA_PORT` | `11434` | Host port for Ollama |
 
 ```bash
 docker compose logs -f api
@@ -439,21 +460,17 @@ against `/health`.
 
 ## Verified status
 
-Verified on 2026-12-13 in this workspace:
+Verified during the current release-validation run:
 
-- `ruff check app tests` — clean.
-- `ruff format --check app tests` — clean.
-- `pytest` on SQLite — **56 passed**.
-- `pytest` against PostgreSQL 16 — **56 passed**.
-- `alembic upgrade head` / `downgrade base` — round-trips on SQLite.
-- `alembic upgrade head` — applied to PostgreSQL 16.
-- `docker compose config` — valid.
-- `docker build -t careertwin-ai:local .` — succeeded.
-- Container boot with PostgreSQL — `/health` returns `200` and reports
-  `checkpointer: postgres`; registration, login, `/auth/me` and `/profile`
-  persist to Postgres.
-- Live Ollama inference and Adaption cloud inference were **not** verified in
-  this environment (no model pulled at build time, no Adaption API key).
+- Backend tests and lint/format — see `reports/` and
+  [runtime-validation-report.md](runtime-validation-report.md) for exact
+  commands, exit codes and limitations.
+- Frontend production build, lint and Playwright journeys — see the same
+  evidence reports for counts and browser coverage.
+- Docker configuration and live service evidence are distinguished from the
+  currently running containers, which may not include unpushed changes.
+- Live cloud-provider inference is not claimed unless an Adaption request was
+  verified with configured credentials.
 
 ---
 
