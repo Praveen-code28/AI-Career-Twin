@@ -137,7 +137,7 @@ def _extract_pdf_pages(raw: bytes) -> tuple[list[str], str]:
         try:
             if getattr(document, "needs_pass", False) and not document.authenticate(""):
                 raise ValidationFailure("The PDF is password protected.")
-            pages = [page.get_text() or "" for page in document]
+            pages = [page.get_text() or "" for page in document]  # type: ignore[attr-defined]
         finally:
             document.close()
     except ValidationFailure:

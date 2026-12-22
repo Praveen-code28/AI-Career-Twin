@@ -64,7 +64,13 @@ def apply_cloud_consent(allow_cloud: bool | None, settings: Settings) -> None:
 
 async def resolve_session(repos: RepositoryBundle, user: User, requested: str | None) -> str:
     """Return a session id owned by the user, creating it if necessary."""
-    session_id = (requested or "").strip() or f"ses_{uuid.uuid4().hex[:12]}"
+    session_id = (requested or "").strip()
+    if session_id:
+        if await repos.sessions.get(user.id, session_id) is None:
+            raise AuthorizationError("This session does not belong to you.")
+        return session_id
+
+    session_id = f"ses_{uuid.uuid4().hex}"
     await repos.sessions.ensure(user_id=user.id, session_id=session_id)
     return session_id
 

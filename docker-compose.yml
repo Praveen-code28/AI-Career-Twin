@@ -7,24 +7,23 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-careertwin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-careertwin}
       POSTGRES_DB: ${POSTGRES_DB:-careertwin}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+    # PostgreSQL bound to internal Docker network only; no host port for security
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 12
       start_period: 10s
-    restart: unless-stopped
 
   api:
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     environment:
       CARREERTWIN_ENVIRONMENT: ${CARREERTWIN_ENVIRONMENT:-development}
       CARREERTWIN_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-careertwin}:${POSTGRES_PASSWORD:-careertwin}@postgres:5432/${POSTGRES_DB:-careertwin}

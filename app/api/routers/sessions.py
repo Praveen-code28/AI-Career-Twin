@@ -8,8 +8,10 @@ from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_container, get_graphs, get_request_id
 from app.api.responses import response_meta
+from app.api.v1.deps import CurrentUser, ensure_owned_session
 from app.constants import STAGE_LABELS
 from app.container import Container
+from app.db.session import RepositoriesDep
 from app.graph.runtime import GraphRuntime
 from app.models.requests import (
     ArtifactCount,
@@ -32,7 +34,10 @@ async def get_session(
     container: Annotated[Container, Depends(get_container)],
     graphs: Annotated[GraphRuntime, Depends(get_graphs)],
     request_id: Annotated[str, Depends(get_request_id)],
+    user: CurrentUser,
+    repos: RepositoriesDep,
 ) -> SessionStateResponse:
+    await ensure_owned_session(repos.sessions, user=user, session_id=session_id)
     record = await container.memory.get_session(session_id)
     artifacts = await container.memory.list_artifacts(session_id)
     counts = await container.memory.artifact_counts(session_id)
@@ -67,8 +72,11 @@ async def get_session(
 )
 async def delete_session(
     session_id: str,
+    user: CurrentUser,
+    repos: RepositoriesDep,
     graphs: Annotated[GraphRuntime, Depends(get_graphs)],
 ) -> DeleteSessionResponse:
+    await ensure_owned_session(repos.sessions, user=user, session_id=session_id)
     deleted = await graphs.delete_session(session_id)
     return DeleteSessionResponse(session_id=session_id, deleted=deleted)
 
@@ -81,8 +89,11 @@ async def delete_session(
 async def interview_transcript(
     session_id: str,
     interview_id: str,
+    user: CurrentUser,
+    repos: RepositoriesDep,
     graphs: Annotated[GraphRuntime, Depends(get_graphs)],
 ) -> InterviewTranscriptResponse:
+    await ensure_owned_session(repos.sessions, user=user, session_id=session_id)
     session, turns, scorecard = await graphs.interview_transcript(session_id=session_id, interview_id=interview_id)
     return InterviewTranscriptResponse(
         session_id=session_id,

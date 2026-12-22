@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -34,7 +35,7 @@ def load(model: type[ModelT], payload: Any, *, what: str = "graph state") -> Mod
         ) from exc
 
 
-def require(state: dict[str, Any], key: str) -> Any:
+def require(state: Mapping[str, Any], key: str) -> Any:
     value = state.get(key)
     if value in (None, "", [], {}):
         raise AgentExecutionError(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import httpx
+import pytest
 
 RESUME_TEXT = """
 Ada Lovelace
@@ -237,6 +238,119 @@ async def test_system_endpoints(api: httpx.AsyncClient) -> None:
     ready = await api.get("/api/v1/ready")
     assert ready.status_code == 200, ready.text
     assert ready.json()["database"] is True
+
+
+@pytest.mark.parametrize("interview_type", ["hr", "technical", "behavioral", "system_design", "adversarial"])
+async def test_interview_type_lifecycle(api: httpx.AsyncClient, interview_type: str) -> None:
+    headers = await _auth_headers(api, email=f"{interview_type}@example.com")
+
+    started = await api.post(
+        "/api/v1/start_interview",
+        headers=headers,
+        json={
+            "role": "Senior Backend Engineer",
+            "interview_type": interview_type,
+            "mode": "quick",
+            "difficulty": "senior",
+            "max_questions": 3,
+            "adversarial_enabled": True,
+        },
+    )
+    assert started.status_code == 201, started.text
+    started_body = started.json()
+    session_id = started_body["session_id"]
+    interview_id = started_body["interview_id"]
+    assert started_body["question"]["round"] == interview_type
+    assert started_body["session"]["adversarial_enabled"] is True
+
+    continued = await api.post(
+        "/api/v1/evaluate_answer",
+        headers=headers,
+        json={
+            "interview_id": interview_id,
+            "answer": (
+                "I owned a migration, chose consistency over a cache, and reduced p95 latency from 900ms to 240ms."
+            ),
+        },
+    )
+    assert continued.status_code == 200, continued.text
+    assert continued.json()["evaluation"]["scores"]["relevance"] > 0
+    assert continued.json()["next_question"] is not None
+
+    ended = await api.post(
+        "/api/v1/evaluate_answer",
+        headers=headers,
+        json={
+            "interview_id": interview_id,
+            "answer": "The result was a reliable service with measurable performance improvements.",
+            "end_interview": True,
+        },
+    )
+    assert ended.status_code == 200, ended.text
+    assert ended.json()["complete"] is True
+    assert ended.json()["scorecard"]["questions_answered"] == 2
+
+    history = await api.get("/api/v1/interviews", headers=headers)
+    assert [item["interview_id"] for item in history.json()["interviews"]] == [interview_id]
+    detail = await api.get(f"/api/v1/interviews/{interview_id}", headers=headers)
+    assert detail.status_code == 200, detail.text
+    assert len(detail.json()["evaluations"]) == 2
+    assert detail.json()["session_id"] == session_id
+
+
+@pytest.mark.parametrize("adversarial_enabled", [True, False])
+async def test_adversarial_enabled_controls_probe_agent(
+    api: httpx.AsyncClient,
+    fake_llm,
+    monkeypatch: pytest.MonkeyPatch,
+    adversarial_enabled: bool,
+) -> None:
+    from app.agents.interviewers.evaluator import _EvaluationDraft
+    from app.models.interview import EvaluationScores
+
+    headers = await _auth_headers(api, email=f"probe-{adversarial_enabled}@example.com")
+    original_build = fake_llm._build
+
+    def weak_evaluation(schema):
+        if schema is _EvaluationDraft:
+            return _EvaluationDraft(
+                scores=EvaluationScores(
+                    relevance=2,
+                    depth=2,
+                    structure=2,
+                    evidence=2,
+                    communication=2,
+                    role_fit=2,
+                ),
+                should_follow_up=True,
+                follow_up_reason="Evidence is missing.",
+            )
+        return original_build(schema)
+
+    monkeypatch.setattr(fake_llm, "_build", weak_evaluation)
+    started = await api.post(
+        "/api/v1/start_interview",
+        headers=headers,
+        json={
+            "role": "Senior Backend Engineer",
+            "interview_type": "technical",
+            "max_questions": 3,
+            "adversarial_enabled": adversarial_enabled,
+        },
+    )
+    assert started.status_code == 201, started.text
+    assert started.json()["session"]["adversarial_enabled"] is adversarial_enabled
+
+    evaluation = await api.post(
+        "/api/v1/evaluate_answer",
+        headers=headers,
+        json={
+            "interview_id": started.json()["interview_id"],
+            "answer": "I made a decision.",
+        },
+    )
+    assert evaluation.status_code == 200, evaluation.text
+    assert ("_Challenge" in fake_llm.calls) is adversarial_enabled
 
     providers = await api.get("/api/v1/providers")
     assert providers.status_code == 200, providers.text

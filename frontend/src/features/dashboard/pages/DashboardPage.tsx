@@ -7,15 +7,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { useAuth } from '../../../hooks/useAuth';
-import { useToast } from '../../../components/feedback/Toaster';
 import { Button } from '../../../components/common/Button';
-import { Card, CardContent, CardHeader } from '../../../components/common/Card';
 import { Badge, StatusBadge } from '../../../components/common/Badge';
 import { ProgressBar, SkillProgress } from '../../../components/common/Progress';
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const { success: toastSuccess, error: toastError } = useToast();
   const [activeTab, setActiveTab] = useState<'skills' | 'roadmap'>('skills');
 
   // Mock data for now
@@ -57,11 +54,6 @@ export function DashboardPage() {
       ],
       total_hours: 80,
     },
-  };
-
-  const getInitials = (name?: string) => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
   return (

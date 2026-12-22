@@ -201,11 +201,17 @@ so orchestrators can distinguish "starting" from "crashed".
 
 | Path | Status in this workspace |
 | --- | --- |
-| Local Ollama code path | Exercised by unit tests with a fake model; live generation verified only after pulling a model |
-| Cloud Adaption code path | Implemented and unit-tested with fake providers; **not** verified against the live service (no API key) |
+| Local Ollama chat | Verified live with an unavailable configured primary and `gemma4:e4b` fallback; a short completion returned successfully |
+| Ollama embeddings | `nomic-embed-text:latest` returned a finite 768-dimensional vector through `/api/embed`; the application does not currently call the embedding API |
+| Cloud Adaption code path | Implemented and unit-tested with fake providers; **not** verified against the live service (no API key was used) |
 | Consent gating | Unit-tested, including the "fallback must not bypass consent" case |
 | Redaction | Unit-tested for email, phone and LinkedIn patterns |
 | Structured output repair | Unit-tested for recovery and exhaustion |
+
+During the release check, direct Qwen 3.5 and Gemma 4 requests completed, while
+one direct `llama3.1:8b` request terminated in the local Ollama server with
+Windows error `0xc0000409`. It was not retried. See the Ollama validation report
+for durations and the resulting model-specific limitation.
 
 See the root [README](../README.md#verified-status) for the current verified
 test and container results.

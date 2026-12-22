@@ -1,16 +1,12 @@
 /**
- * General Settings Page - Placeholder
+ * General Settings Page
  */
 
 import { Card, CardContent, CardHeader } from '../../../components/common/Card';
 import { Button } from '../../../components/common/Button';
 import { StatusBadge } from '../../../components/common/Badge';
-import { useAuth } from '../../../hooks/useAuth';
-import { useToast } from '../../../components/feedback/Toaster';
 
 export function GeneralSettingsPage() {
-  const { user } = useAuth();
-  const { toast } = useToast();
 
   return (
     <div className="w-full max-w-3xl mx-auto">

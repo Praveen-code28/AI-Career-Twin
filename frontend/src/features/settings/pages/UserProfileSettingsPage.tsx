@@ -1,15 +1,17 @@
 /**
- * User Profile Settings Page - Placeholder
+ * User Profile Settings Page
  */
 
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card, CardContent, CardHeader } from '../../../components/common/Card';
 import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
-import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../components/feedback/Toaster';
+import { useAuth } from '../../../hooks/useAuth';
+import { api } from '../../../services/api/client';
 
 const profileSettingsSchema = z.object({
   headline: z.string().max(240).optional(),
@@ -20,13 +22,24 @@ const profileSettingsSchema = z.object({
 
 type ProfileSettingsFormData = z.infer<typeof profileSettingsSchema>;
 
+function getErrorMessage(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return 'Please try again.';
+}
+
 export function UserProfileSettingsPage() {
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
   const { success: toastSuccess, error: toastError } = useToast();
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<ProfileSettingsFormData>({
     resolver: zodResolver(profileSettingsSchema),
@@ -38,13 +51,44 @@ export function UserProfileSettingsPage() {
     },
   });
 
+  useEffect(() => {
+    let active = true;
+
+    api.profile.get()
+      .then((profile) => {
+        if (active) {
+          reset({
+            headline: profile.headline ?? '',
+            location: profile.location ?? '',
+            target_role: profile.target_role ?? '',
+            years_experience: profile.years_experience,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setLoadFailed(true);
+          toastError('Failed to load profile', getErrorMessage(error));
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reset, toastError]);
+
   const onSubmit = async (data: ProfileSettingsFormData) => {
+    setIsSaving(true);
     try {
-      // TODO: Call API to update profile
+      await api.profile.update(data);
       toastSuccess('Profile updated', 'Your profile settings have been saved.');
-      await refreshUser();
-    } catch (error) {
-      toastError('Failed to update', 'Please try again.');
+    } catch (error: unknown) {
+      toastError('Failed to update', getErrorMessage(error));
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -58,7 +102,7 @@ export function UserProfileSettingsPage() {
       <Card variant="elevated" padding="lg">
         <CardHeader title="Profile Information" subtitle="Update your headline, location, and target role" />
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-gutter-lg">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-gutter-lg" aria-busy={isLoading || isSaving}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
               <Input
                 {...register('headline')}
@@ -85,7 +129,9 @@ export function UserProfileSettingsPage() {
                 error={errors.target_role?.message}
               />
               <Input
-                {...register('years_experience', { valueAsNumber: true })}
+                {...register('years_experience', {
+                  setValueAs: (value: string) => value === '' ? undefined : Number(value),
+                })}
                 label="Years of Experience"
                 type="number"
                 min={0}
@@ -95,9 +141,9 @@ export function UserProfileSettingsPage() {
               />
             </div>
 
-            <Button type="submit" variant="with-icon">
+            <Button type="submit" variant="with-icon" loading={isSaving} disabled={isLoading || loadFailed}>
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
-              Save Changes
+              {isLoading ? 'Loading profile...' : 'Save Changes'}
             </Button>
           </form>
         </CardContent>

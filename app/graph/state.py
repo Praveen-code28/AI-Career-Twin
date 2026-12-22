@@ -56,6 +56,7 @@ class CompanyState(TypedDict, total=False):
 class ProjectState(TypedDict, total=False):
     session_id: str
     repositories: list[str]
+    repository: str
     target_role: str | None
     audits: Annotated[list[Json], operator.add]
     warnings: Annotated[list[str], operator.add]

@@ -97,8 +97,8 @@ class InterviewerAgent(BaseAgent):
                 extra={"agent": self.name, "error": exc.message},
             )
 
-        question_text = (draft.question if draft else "").strip()
-        if not question_text or question_text.lower() in asked:
+        question_text = draft.question.strip() if draft is not None else ""
+        if draft is None or not question_text or question_text.lower() in asked:
             draft = self._fallback_draft(session, turns, focus_areas)
             question_text = draft.question
 

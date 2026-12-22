@@ -139,7 +139,7 @@ def _priority_skills(gaps: list[SkillGap]) -> list[str]:
     return [gap.skill for gap in ranked[:5]]
 
 
-def _optional(model: type, latest: tuple[str, dict[str, Any]] | None):
+def _optional(model: type[Any], latest: tuple[str, dict[str, Any]] | None) -> Any:
     if latest is None:
         return None
     try:

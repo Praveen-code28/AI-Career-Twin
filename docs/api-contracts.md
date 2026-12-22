@@ -512,5 +512,10 @@ JWT requirement and should not be used by new clients.
 | `GET` | `/sessions/{session_id}/interviews/{interview_id}` |
 | `DELETE` | `/sessions/{session_id}` |
 
+Legacy session routes (`/sessions/{session_id}` and its interview transcript
+route) require a bearer token and enforce session ownership. Other legacy
+workflow routes remain unauthenticated; do not expose them to untrusted
+clients. New clients should use the versioned API.
+
 The interactive contract reference is available at `/docs` and
 `/openapi.json`.
