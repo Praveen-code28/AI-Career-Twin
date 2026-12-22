@@ -1,25 +1,26 @@
 /**
- * Privacy & Data Settings Page - Placeholder
+ * Privacy & Data Settings Page
  */
 
 import { Card, CardContent, CardHeader } from '../../../components/common/Card';
 import { Button } from '../../../components/common/Button';
-import { Badge, StatusBadge } from '../../../components/common/Badge';
+import { StatusBadge } from '../../../components/common/Badge';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../components/feedback/Toaster';
+import { api } from '../../../services/api/client';
 
 export function PrivacyDataSettingsPage() {
-  const { user } = useAuth();
+  const { logout } = useAuth();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const handleDeleteAccount = async () => {
     if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
       try {
-        // TODO: Call API to delete account
+        await api.profile.deleteAccount();
+        logout();
         toastSuccess('Account deleted', 'Your account and all data have been permanently removed.');
-        // Redirect to landing
         window.location.href = '/';
-      } catch (error) {
+      } catch {
         toastError('Failed to delete', 'Please try again.');
       }
     }

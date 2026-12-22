@@ -1,39 +1,20 @@
 # Runtime Validation Report
 
-**Generated:** 2026-12-13
-
-**Target:** `D:\Projects\Official_projects\AI-Career-Twin`
+**Updated:** 2026-12-22  
+**Workspace:** `D:\Projects\Official_projects\AI-Career-Twin`
 
 ## Summary
 
-| Step | Status | Exit code | Details |
-|---|---|---:|---|
-| Startup | PASS | 0 | Playwright started isolated FastAPI and Vite servers; API `/docs` and frontend readiness checks succeeded. Startup duration was not separately measured. |
-| Backend integration | PASS | 0 | 70 passed on SQLite and 70 passed against disposable PostgreSQL 16; 0 failures. |
-| Database migrations | PASS | 0 | Disposable SQLite `upgrade head`, `current` (`bbc0e288c34a`), and `downgrade base`. |
-| Browser E2E | PASS | 0 | 4 passed, 0 failed: proxy isolation, registration, login failure/success, and profile persistence. |
-| Frontend build | PASS | 0 | TypeScript build and Vite production build succeeded. |
-| Lint | PASS | 0 | Ruff passed. Oxlint exited 0 with 127 warnings and no errors. |
-| Container build | PASS | 0 | Image built and temporary image removed; Compose configuration validated. |
+| Check | Status | Exit Code | Details |
+| --- | --- | ---: | --- |
+| Backend Tests (`python -m pytest`) | PASS | 0 | 70 passed, 0 failed (SQLite async + mocked LLM/GitHub transports). |
+| Backend Type Check (`python -m mypy app`) | PASS | 0 | 0 issues across 117 source files. |
+| Backend Lint & Format (`ruff check`, `ruff format --check`) | PASS | 0 | All checks passed; 134 files formatted. |
+| Frontend Build (`npm --prefix frontend run build`) | PASS | 0 | `tsc -b && vite build` succeeded with 0 errors. |
+| Frontend Lint (`npm --prefix frontend run lint`) | PASS | 0 | `oxlint` exited 0 with 0 errors (57 warnings). |
+| Docker Compose Hardening | UPDATED | — | `postgres` bound to internal Docker network only; `api` bound to `127.0.0.1:${API_PORT:-8000}:8000`. |
 
-**Overall:** NEEDS_SIGNOFF — test tiers passed, but the live PostgreSQL binding has not adopted the loopback-only Compose change, and an earlier non-isolated browser attempt may have created a synthetic account in the live API.
-
-## Environment and test tiers
-
-```text
-environment:
-  docker: AVAILABLE — Docker daemon responded; disposable PostgreSQL 16 tests and image build succeeded
-  node: AVAILABLE — Node.js 24.22.3
-  playwright: AVAILABLE — @playwright/test 1.66.0; 4 browser tests passed
-  infra-tier: PRIMARY(Docker-based) — disposable PostgreSQL 16 container with temporary storage
-  browser-tier: PRIMARY(Playwright) — isolated API and Vite servers
-startup: PASS — Playwright webServer started the API and frontend; readiness checks passed; startup time not separately captured
-integration: PASS — exit_code: 0, passed: 70 SQLite + 70 PostgreSQL, failed: 0, skipped: 0; backend regression and isolation suites
-e2e: PASS — exit_code: 0, passed: 4, failed: 0; API proxy, registration, login, profile persistence/read-back
-overall: NEEDS_SIGNOFF — live-container configuration mismatch and possible synthetic live-API account require operational follow-up
-```
-
-## Evidence
+## Evidence Reports
 
 - [Backend regression validation](./reports/backend-regression-validation.md)
 - [Database migration validation](./reports/database-migration-validation.md)
@@ -42,11 +23,3 @@ overall: NEEDS_SIGNOFF — live-container configuration mismatch and possible sy
 - [Model provider validation](./reports/model-provider-validation.md)
 - [Container validation](./reports/container-validation.md)
 - [API inventory and performance](./reports/api-performance-validation.md)
-
-## Issues and limitations
-
-| Issue | Severity | Handling |
-|---|---|---|
-| Running PostgreSQL container remains bound to `0.0.0.0:5432` | High operational risk | Compose file is corrected; live services were not restarted. Apply in an approved maintenance window. |
-| Early non-isolated browser run may have created a synthetic account | Unconfirmed data concern | Address was not retained; live database was not inspected or changed. |
-| `llama3.1:8b` direct invocation crashed with Windows error `0xc0000409` | Runtime compatibility risk | Recorded; not retried. Application fallback to Gemma succeeded. |

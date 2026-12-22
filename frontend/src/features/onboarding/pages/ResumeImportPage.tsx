@@ -9,13 +9,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { clsx } from 'clsx';
-import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../components/feedback/Toaster';
 import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
-import { Card, CardContent, CardHeader } from '../../../components/common/Card';
+import { Card } from '../../../components/common/Card';
 import { ProgressBar } from '../../../components/common/Progress';
-import { Badge } from '../../../components/common/Badge';
 import { api } from '../../../services/api/client';
 import type { ResumeAnalysis } from '../../../types/api';
 
@@ -31,7 +29,6 @@ const MAX_FILE_SIZE = 8 * 1024 * 1024; // 8MB
 
 export function ResumeImportPage() {
   const navigate = useNavigate();
-  const { user, refreshUser } = useAuth();
   const { success: toastSuccess, error: toastError } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -41,9 +38,7 @@ export function ResumeImportPage() {
 
   const {
     register,
-    handleSubmit,
     watch,
-    setValue,
     formState: { errors },
   } = useForm<ResumeImportFormData>({
     resolver: zodResolver(resumeImportSchema),

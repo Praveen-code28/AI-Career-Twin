@@ -512,12 +512,14 @@ def _build_scorecard(turns: Sequence[dict[str, Any]], session: InterviewSession)
         next_steps.append(f"Rebuild {weakest.name} evidence with a quantified STAR story.")
 
     best_round = max(round_scores, key=lambda item: item.score) if round_scores else None
+    best_round_label = (
+        f"{best_round.round.value.replace('_', ' ')} ({best_round.score:.0f}/100)" if best_round is not None else "n/a"
+    )
     recommendation = _recommendation(overall)
     summary = (
         f"{len(scored)} answer(s) graded across {len(round_scores)} round(s). "
         f"Overall {overall:.0f}/100; strongest round "
-        f"{best_round.round.value.replace('_', ' ') if best_round else 'n/a'} "
-        f"({best_round.score:.0f}/100). Weakest rubric dimension: "
+        f"{best_round_label}. Weakest rubric dimension: "
         f"{weakest.name} ({weakest.score:.1f}/10)."
     )
 

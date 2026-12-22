@@ -7,7 +7,7 @@ unit-testable and lets a graph node run several agents concurrently.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from app.config import Settings
 from app.constants import AgentName, MemoryKind
@@ -18,6 +18,9 @@ from app.providers.base import TaskKind
 from app.services.llm import LLMClient, LLMResult
 from app.services.text import truncate
 from app.tools.router import ToolBundle, ToolRouter
+
+if TYPE_CHECKING:
+    from app.providers.router import LLMRouter
 
 logger = get_logger(__name__)
 
@@ -46,7 +49,7 @@ _TASK_BY_AGENT: dict[str, TaskKind] = {
 class AgentDeps:
     """Everything an agent is allowed to touch."""
 
-    llm: LLMClient
+    llm: LLMClient | LLMRouter
     tools: ToolRouter
     memory: MemoryStore
     settings: Settings

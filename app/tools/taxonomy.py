@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Any
 
 from app.models.resume import SkillCategory, SkillLevel
 
@@ -245,14 +246,14 @@ def all_skill_names() -> list[str]:
     return [skill.name for skill in SKILLS]
 
 
-def detect_skills(text: str, *, max_skills: int = 60) -> list[dict[str, object]]:
+def detect_skills(text: str, *, max_skills: int = 60) -> list[dict[str, Any]]:
     """Detect skills with mention counts and a supporting sentence."""
     if not text:
         return []
 
     lowered = text.lower()
     sentences: list[str] | None = None
-    found: dict[str, dict[str, object]] = {}
+    found: dict[str, dict[str, Any]] = {}
 
     for skill, pattern in _PATTERNS:
         matches = pattern.findall(lowered if pattern.flags & re.IGNORECASE else text)

@@ -154,7 +154,7 @@ how easy they are to say.
         return report
 
 
-def _validate(model: type, payload: dict[str, Any] | None):
+def _validate(model: type[Any], payload: dict[str, Any] | None) -> Any:
     if payload is None:
         return None
     try:

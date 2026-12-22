@@ -8,12 +8,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { clsx } from 'clsx';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../components/feedback/Toaster';
 import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
-import { Card, CardContent } from '../../../components/common/Card';
+import { Card } from '../../../components/common/Card';
 
 const signInSchema = z.object({
   email: z.string().email('Please enter a valid email address'),

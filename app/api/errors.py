@@ -61,7 +61,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             429: "rate_limited",
         }.get(exc.status_code, f"http_{exc.status_code}")
         message = exc.detail if isinstance(exc.detail, str) else "The request could not be completed."
-        details = {} if isinstance(exc.detail, str) else {"detail": jsonable_encoder(exc.detail)}
+        details: dict[str, Any] = {} if isinstance(exc.detail, str) else {"detail": jsonable_encoder(exc.detail)}
         return _error_response(request, exc.status_code, code, message, details)
 
     @app.exception_handler(Exception)
@@ -88,15 +88,16 @@ def _error_response(
     details: dict[str, Any] | None = None,
 ) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None)
-    payload = {
+    details_dict: dict[str, Any] = dict(details or {})
+    if request_id:
+        details_dict.setdefault("request_id", request_id)
+    payload: dict[str, Any] = {
         "error": {
             "code": code,
             "message": message,
-            "details": details or {},
+            "details": details_dict,
         }
     }
-    if request_id:
-        payload["error"]["details"].setdefault("request_id", request_id)
     headers = {}
     if request_id:
         settings: Settings | None = getattr(request.app.state, "settings", None)

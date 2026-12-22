@@ -369,6 +369,7 @@ memory) is documented in [docs/database-design.md](docs/database-design.md).
 
 ```bash
 .venv\Scripts\python.exe -m pytest
+.venv\Scripts\python.exe -m mypy app
 .venv\Scripts\ruff.exe check app tests migrations
 .venv\Scripts\ruff.exe format --check app tests migrations
 npm --prefix frontend run build

@@ -13,7 +13,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../components/feedback/Toaster';
 import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
-import { Card, CardContent } from '../../../components/common/Card';
+import { Card } from '../../../components/common/Card';
 
 const signUpSchema = z.object({
   full_name: z.string().min(2, 'Name must be at least 2 characters').max(200, 'Name is too long'),

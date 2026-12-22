@@ -8,9 +8,9 @@ makes the persistence rules testable in isolation.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import CursorResult, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import entities as db
@@ -98,7 +98,7 @@ class SessionRepository:
     async def purge(self, user_id: str, session_id: str) -> int:
         """Delete every artefact belonging to one session for one user."""
         deleted = 0
-        session_scoped = [
+        session_scoped: list[Any] = [
             db.Resume,
             db.ResumeAnalysis,
             db.ATSAnalysis,
@@ -117,18 +117,18 @@ class SessionRepository:
         )
         for entity in (db.InterviewAnswer, db.InterviewEvaluation, db.InterviewQuestion):
             result = await self.session.execute(delete(entity).where(entity.interview_session_id.in_(interview_ids)))
-            deleted += result.rowcount or 0
+            deleted += cast(CursorResult[Any], result).rowcount or 0
         for entity in session_scoped:
             result = await self.session.execute(
                 delete(entity).where(entity.user_id == user_id, entity.session_id == session_id)
             )
-            deleted += result.rowcount or 0
+            deleted += cast(CursorResult[Any], result).rowcount or 0
         result = await self.session.execute(
             delete(db.CareerSession).where(
                 db.CareerSession.user_id == user_id, db.CareerSession.session_id == session_id
             )
         )
-        deleted += result.rowcount or 0
+        deleted += cast(CursorResult[Any], result).rowcount or 0
         return deleted
 
 

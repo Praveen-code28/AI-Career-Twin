@@ -14,8 +14,7 @@ import { useToast } from '../../../components/feedback/Toaster';
 import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
 import { Textarea } from '../../../components/common/Textarea';
-import { Card, CardContent, CardHeader } from '../../../components/common/Card';
-import { ProgressBar } from '../../../components/common/Progress';
+import { Card } from '../../../components/common/Card';
 
 const experienceSchema = z.object({
   company: z.string().min(1, 'Company is required'),
@@ -63,10 +62,6 @@ const professionalProfileSchema = z.object({
 });
 
 type ProfessionalProfileFormData = z.input<typeof professionalProfileSchema>;
-type ExperienceFormData = z.input<typeof experienceSchema>;
-type EducationFormData = z.input<typeof educationSchema>;
-type ProjectFormData = z.input<typeof projectSchema>;
-type SkillFormData = z.input<typeof skillSchema>;
 
 const PROFICIENCY_LEVELS = ['beginner', 'intermediate', 'advanced', 'expert'];
 const SKILL_CATEGORIES = [
@@ -86,7 +81,7 @@ const DEFAULT_VALUES: ProfessionalProfileFormData = {
 
 export function ProfessionalProfilePage() {
   const navigate = useNavigate();
-  const { user, refreshUser } = useAuth();
+  const { refreshUser } = useAuth();
   const { success: toastSuccess, error: toastError } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [activeSection, setActiveSection] = useState<'headline' | 'experience' | 'education' | 'projects' | 'skills'>('headline');

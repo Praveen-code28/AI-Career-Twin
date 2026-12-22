@@ -13,7 +13,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../components/feedback/Toaster';
 import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
-import { Card, CardContent } from '../../../components/common/Card';
+import { Card } from '../../../components/common/Card';
 import { ProgressBar } from '../../../components/common/Progress';
 import { api } from '../../../services/api/client';
 
@@ -58,7 +58,7 @@ const REMOTE_PREFERENCES = [
 
 export function CareerGoalsPage() {
   const navigate = useNavigate();
-  const { user, refreshUser } = useAuth();
+  const { refreshUser } = useAuth();
   const { success: toastSuccess, error: toastError } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
@@ -86,7 +86,6 @@ export function CareerGoalsPage() {
     },
   });
 
-  const targetRole = watch('target_role');
   const experienceLevel = watch('experience_level');
 
   // Update years_experience based on experience_level

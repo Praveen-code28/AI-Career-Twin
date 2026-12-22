@@ -41,9 +41,9 @@ def build_project_graph(ctx: WorkflowContext) -> Any:
             for repository in repositories
         ]
 
-    async def audit_repo(payload: dict[str, Any]) -> dict[str, Any]:
-        repository = str(payload.get("repository") or "").strip()
-        session_id = str(payload.get("session_id") or "").strip()
+    async def audit_repo(state: ProjectState) -> dict[str, Any]:
+        repository = str(state.get("repository") or "").strip()
+        session_id = str(state.get("session_id") or "").strip()
         agent = ctx.agents.get(AgentName.PROJECT_AUDITOR.value)
         if not isinstance(agent, ProjectAuditorAgent):  # pragma: no cover - wiring guard
             raise ValidationFailure("The project auditor agent is not configured correctly.")
@@ -51,7 +51,7 @@ def build_project_graph(ctx: WorkflowContext) -> Any:
             audit = await agent.audit_repository(
                 repository=repository,
                 session_id=session_id,
-                target_role=payload.get("target_role"),
+                target_role=state.get("target_role"),
             )
         except CareerTwinError as exc:
             return {"warnings": [f"{repository}: {exc.message}"]}

@@ -1,9 +1,6 @@
 # Architecture
 
-CareerTwin AI is a backend-only service. HTTP handlers are thin; all business
-logic lives in LangGraph workflows, agents and deterministic tools. The
-composition root (`app/container.py`) owns every long-lived resource and is
-created once by the FastAPI lifespan.
+CareerTwin AI is a full-stack multi-agent career simulation platform consisting of a **React + TypeScript** web application (`frontend/`) and a **FastAPI + LangGraph** backend (`app/`). HTTP handlers are thin; all business logic lives in LangGraph workflows, agents, and deterministic tools. The composition root (`app/container.py`) owns every long-lived resource and is created once by the FastAPI lifespan.
 
 ---
 
@@ -11,6 +8,8 @@ created once by the FastAPI lifespan.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
+│ Frontend            React 19, TypeScript, Vite, Tailwind, RHF    │
+├──────────────────────────────────────────────────────────────────┤
 │ HTTP layer          FastAPI routers, middleware, error envelope  │
 ├──────────────────────────────────────────────────────────────────┤
 │ Service layer       GraphRuntime, DocumentService, security      │

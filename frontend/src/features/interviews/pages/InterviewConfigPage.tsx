@@ -2,6 +2,8 @@
  * Interview Configuration Page
  */
 
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,6 +11,9 @@ import { Card, CardContent, CardHeader } from '../../../components/common/Card';
 import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
 import { StatusBadge } from '../../../components/common/Badge';
+import { useToast } from '../../../components/feedback/Toaster';
+import { useSessionContext } from '../../../hooks/useSessionContext';
+import { api } from '../../../services/api/client';
 
 const interviewConfigSchema = z.object({
   role: z.string().min(2, 'Role is required'),
@@ -37,20 +42,47 @@ const DEFAULT_VALUES: InterviewConfigFormData = {
 };
 
 export function InterviewConfigPage() {
+  const navigate = useNavigate();
+  const { sessionId, setSessionId, targetRole } = useSessionContext();
+  const { success: toastSuccess, error: toastError } = useToast();
+  const [isStarting, setIsStarting] = useState(false);
+
   const {
     register,
     handleSubmit,
-    watch,
-    setValue,
     formState: { errors },
   } = useForm<InterviewConfigFormData>({
     resolver: zodResolver(interviewConfigSchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: {
+      ...DEFAULT_VALUES,
+      role: targetRole || '',
+    },
   });
 
-  const onSubmit = (data: InterviewConfigFormData) => {
-    console.log('Start interview:', data);
-    // TODO: Call API to start interview
+  const onSubmit = async (data: InterviewConfigFormData) => {
+    setIsStarting(true);
+    try {
+      const res = await api.interviews.start({
+        session_id: sessionId,
+        role: data.role.trim(),
+        company: data.company?.trim() || undefined,
+        interview_type: data.interview_type,
+        mode: data.mode,
+        difficulty: data.difficulty,
+        max_questions: data.max_questions,
+        adversarial_enabled: data.adversarial_enabled,
+        focus_areas: data.focus_areas?.length ? data.focus_areas : undefined,
+        allow_cloud: data.allow_cloud,
+      });
+      setSessionId(res.session_id);
+      toastSuccess('Interview started', `Round: ${res.question.round}`);
+      navigate(`/interviews/${res.interview_id}`, { state: { initialStart: res } });
+    } catch (err: unknown) {
+      const msg = (err as { message?: string })?.message || 'Failed to start interview.';
+      toastError('Start failed', msg);
+    } finally {
+      setIsStarting(false);
+    }
   };
 
   return (
@@ -166,7 +198,7 @@ export function InterviewConfigPage() {
               </label>
             </div>
 
-            <Button type="submit" variant="with-icon" size="lg" className="w-full">
+            <Button type="submit" variant="with-icon" size="lg" className="w-full" loading={isStarting}>
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
               Start Interview
             </Button>

@@ -72,7 +72,7 @@ class BaseTool(ABC):
         """Map the generic context onto this tool's typed input."""
 
     @abstractmethod
-    async def run(self, payload: BaseModel) -> Any:
+    async def run(self, payload: Any) -> Any:
         """Perform the work and return a Pydantic model (or JSON-able value)."""
 
     async def execute(

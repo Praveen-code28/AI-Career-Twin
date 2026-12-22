@@ -99,7 +99,7 @@ ownership, missing trade-offs or logical gaps. Stay on the same topic.
             "communication": evaluation.scores.communication,
             "role_fit": evaluation.scores.role_fit,
         }
-        weakest = min(dimensions, key=dimensions.get)
+        weakest = min(dimensions, key=lambda name: dimensions[name])
         prompt = f"""
 The candidate answered a {question.round.value.replace("_", " ")} question.
 Write ONE fair pressure follow-up that tests the weakest part of the answer.
@@ -130,8 +130,8 @@ Rules:
                 extra={"agent": self.name, "error": exc.message},
             )
 
-        text = (draft.question if draft else "").strip()
-        if not text or text.lower() == question.question.strip().lower():
+        text = draft.question.strip() if draft is not None else ""
+        if draft is None or not text or text.lower() == question.question.strip().lower():
             draft = self._fallback_challenge(question, answer, evaluation, weakest)
             text = draft.question
 
